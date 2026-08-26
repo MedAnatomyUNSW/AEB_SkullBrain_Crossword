@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>AEB Neuroanatomy Crossword</title>
+<style>
+:root{
+  --yellow:#ffd500; --navy:#17324a; --bg:#f3f6f8; --card:#fff;
+  --ink:#1d2832; --muted:#6c7883; --line:#dbe3e9;
+  --good:#4e9660; --goodbg:#e4f3e8; --bad:#c94d4d; --badbg:#fae6e6;
+  --shadow:0 12px 34px rgba(22,50,74,.11);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Avenir,Inter,"Segoe UI",Arial,sans-serif}
+header{background:var(--navy);color:#fff;border-bottom:7px solid var(--yellow)}
+.head{max-width:1220px;margin:auto;padding:21px 18px 18px;display:flex;justify-content:space-between;align-items:flex-end;gap:18px;flex-wrap:wrap}
+.kicker{color:var(--yellow);font-size:12px;font-weight:900;letter-spacing:.15em;text-transform:uppercase}
+h1{margin:3px 0 0;font-size:clamp(36px,6vw,61px);line-height:.92;letter-spacing:-.05em}
+.tag{margin:8px 0 0;color:#d7e3ec;font-size:14px}
+.brand{text-align:right;color:#d7e3ec;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.08em}
+main{max-width:1220px;margin:auto;padding:20px 14px 42px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.topbar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:#f8fafb;border-bottom:1px solid var(--line);padding:12px 14px}
+.stat{text-align:center}.stat small{display:block;color:#83909b;text-transform:uppercase;font-size:9px;letter-spacing:.09em;font-weight:900}.stat strong{display:block;color:var(--navy);font-size:18px;margin-top:2px}
+.body{display:flex;flex-direction:column;gap:18px;padding:18px}
+.crossword-shell{background:#111820;padding:5px;border-radius:12px;overflow:visible;width:100%;display:flex;justify-content:center}
+.grid{--cell-size:min(27px,calc((100vw - 58px)/22));display:grid;gap:1px;background:#111820;width:max-content;margin:auto}
+.cell,.block{width:var(--cell-size);height:var(--cell-size)}
+.block{background:#111820}
+.cell{position:relative;background:white}
+.cell.word{background:#e9f3fa}
+.cell.selected{background:#ffe96c}
+.cell.bad{background:#f7c8c8}
+.cell.good{background:#dff1e3}
+.number{position:absolute;top:1px;left:2px;font-size:clamp(5px,calc(var(--cell-size)*.24),6.5px);line-height:1;font-weight:900;color:#425261;z-index:2}
+.cell input{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;text-align:center;text-transform:uppercase;font-family:Arial,sans-serif;font-weight:900;font-size:clamp(8px,calc(var(--cell-size)*.52),14px);line-height:1;padding:calc(var(--cell-size)*.18) 0 0;color:#172736;caret-color:transparent}
+.cell input:focus{outline:none}
+.side{min-width:0;width:100%}
+.side h2{margin:0;color:var(--navy);font-size:25px}
+.intro{margin:4px 0 12px;color:var(--muted);font-size:12px;line-height:1.45}
+.active-clue{background:#fff8d5;border-left:5px solid var(--yellow);border-radius:10px;padding:10px 11px;min-height:63px;margin-bottom:11px}
+.active-clue small{display:block;color:#78660e;text-transform:uppercase;font-size:9px;letter-spacing:.09em;font-weight:900}
+.active-clue strong{display:block;color:var(--navy);font-size:14px;line-height:1.35;margin-top:4px}
+.actions{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+button{font:inherit}
+.primary,.secondary,.danger{border:0;border-radius:9px;min-height:39px;padding:8px 11px;font-size:12px;font-weight:900;cursor:pointer}
+.primary{background:var(--navy);color:white}.secondary{background:#edf2f5;color:#2b4051}.danger{background:#fff0f0;color:#9b3030}
+.clue-cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.clue-group h3{margin:0 0 6px;color:var(--navy);font-size:16px}
+.clues{display:grid;gap:5px}
+.clue{border:0;background:#f4f7f9;border-radius:8px;padding:7px 8px;text-align:left;cursor:pointer;color:#42515e;font:inherit;font-size:11px;line-height:1.3}
+.clue:hover{background:#edf3f7}.clue.active{background:#fff1a1;color:#4d420b}.clue.solved{background:var(--goodbg);color:#34703f}
+.clue b{color:var(--navy);margin-right:3px}
+.feedback{min-height:28px;margin-top:10px;border-radius:9px;font-size:12px;font-weight:850}
+.feedback.good,.feedback.bad,.feedback.info{padding:8px 10px}.feedback.good{background:var(--goodbg);color:#34703f}.feedback.bad{background:var(--badbg);color:#913535}.feedback.info{background:#edf4f8;color:#3d5b72}
+.modal{position:fixed;inset:0;background:rgba(10,24,36,.62);display:grid;place-items:center;padding:18px;z-index:30}.modal.hidden{display:none}
+.modal-card{width:min(440px,100%);background:white;border-radius:17px;padding:23px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal-card h2{margin:0;color:var(--navy);font-size:29px}.modal-card p{color:var(--muted);line-height:1.45}
+.footer{text-align:center;color:#84909a;font-size:11px;margin-top:16px}
+@media(max-width:900px){.clue-cols{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.topbar{grid-template-columns:repeat(2,1fr)}.clue-cols{grid-template-columns:1fr}.brand{text-align:left}.body{padding:12px}.crossword-shell{padding:3px}.grid{--cell-size:min(27px,calc((100vw - 38px)/22))}}
+</style>
+</head>
+<body>
+<header>
+<div class="head">
+  <div>
+    <div class="kicker">Ageing & Endings B • Neuroanatomy</div>
+    <h1>Neuroanatomy<br>Crossword</h1>
+    <div class="tag">Crossword revision for Cranial Cavity & Introduction to the Brain.</div>
+  </div>
+  <div class="brand">Neuroanatomy<br>Lecture revision</div>
+</div>
+</header>
+
+<main>
+<section class="panel">
+  <div class="topbar">
+    <div class="stat"><small>Solved</small><strong id="solved">0 / 28</strong></div>
+    <div class="stat"><small>Filled</small><strong id="filled">0%</strong></div>
+    <div class="stat"><small>Time</small><strong id="timer">00:00</strong></div>
+  </div>
+
+  <div class="body">
+    <div class="crossword-shell"><div class="grid" id="grid"></div></div>
+
+    <aside class="side">
+      <h2>Clues</h2>
+      <div class="intro">Click a clue or square to select a word. At an intersection, click the square again (or press Space) to switch between Across and Down.</div>
+
+      <div class="active-clue">
+        <small id="activeLabel">Select a clue</small>
+        <strong id="activeText">Choose any Across or Down clue to begin.</strong>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="check">Check</button>
+        <button class="secondary" id="hint">Hint letter</button>
+        <button class="secondary" id="reveal">Reveal word</button>
+        <button class="danger" id="reset">Reset</button>
+      </div>
+
+      <div class="clue-cols">
+        <div class="clue-group"><h3>Across</h3><div class="clues" id="across"></div></div>
+        <div class="clue-group"><h3>Down</h3><div class="clues" id="down"></div></div>
+      </div>
+      <div class="feedback" id="feedback"></div>
+    </aside>
+  </div>
+</section>
+<div class="footer">One self-contained HTML file • GitHub Pages ready</div>
+</main>
+
+<div class="modal hidden" id="modal">
+  <div class="modal-card">
+    <h2>Crossword complete 🧠</h2>
+    <p id="completeText"></p>
+    <button class="primary" id="close">Back to crossword</button>
+  </div>
+</div>
+
+<script>
+(() => {
+const ENTRIES=[{"answer": "LATERALFISSURE", "clue": "Groove separating the temporal lobe from the frontal and parietal lobes.", "row": 19, "col": 8, "dir": "across", "number": 19}, {"answer": "THALAMUS", "clue": "Diencephalic relay station for sensory and motor information to cortex.", "row": 13, "col": 19, "dir": "down", "number": 13}, {"answer": "HYPOTHALAMUS", "clue": "Diencephalic structure with a major role in homeostasis.", "row": 15, "col": 10, "dir": "down", "number": 14}, {"answer": "SPHENOID", "clue": "Bone whose lesser and greater wings contribute to the cranial fossae.", "row": 13, "col": 16, "dir": "down", "number": 12}, {"answer": "MEDULLA", "clue": "Most caudal part of the brainstem.", "row": 16, "col": 15, "dir": "across", "number": 16}, {"answer": "GREYMATTER", "clue": "CNS tissue rich in neuronal cell bodies and synapses.", "row": 11, "col": 21, "dir": "down", "number": 10}, {"answer": "SUBARACHNOID", "clue": "Space between arachnoid and pia containing CSF and blood vessels.", "row": 23, "col": 7, "dir": "across", "number": 23}, {"answer": "ASSOCIATION", "clue": "White-matter fibre class connecting gyri within the same hemisphere.", "row": 19, "col": 13, "dir": "down", "number": 20}, {"answer": "DECUSSATE", "clue": "Verb meaning to cross from one side of the CNS to the other.", "row": 26, "col": 6, "dir": "across", "number": 25}, {"answer": "PROJECTION", "clue": "White-matter fibre class travelling to or from the cortex.", "row": 28, "col": 5, "dir": "across", "number": 26}, {"answer": "PONS", "clue": "Middle part of the brainstem.", "row": 17, "col": 10, "dir": "across", "number": 17}, {"answer": "MIDBRAIN", "clue": "Most rostral part of the brainstem.", "row": 24, "col": 6, "dir": "down", "number": 24}, {"answer": "CENTRALSULCUS", "clue": "Groove separating the frontal and parietal lobes.", "row": 13, "col": 4, "dir": "across", "number": 11}, {"answer": "CHOROIDPLEXUS", "clue": "Specialised tissue that produces cerebrospinal fluid.", "row": 5, "col": 13, "dir": "down", "number": 5}, {"answer": "CORPUSCALLOSUM", "clue": "Largest commissural bundle connecting the cerebral hemispheres.", "row": 11, "col": 8, "dir": "down", "number": 9}, {"answer": "CRIBRIFORM", "clue": "Ethmoid plate found in the anterior cranial fossa.", "row": 21, "col": 17, "dir": "down", "number": 22}, {"answer": "CEREBRUM", "clue": "Forebrain structure divided into right and left hemispheres.", "row": 13, "col": 4, "dir": "down", "number": 11}, {"answer": "VERMIS", "clue": "Central portion of the cerebellum.", "row": 16, "col": 3, "dir": "across", "number": 15}, {"answer": "ARACHNOID", "clue": "Middle meningeal layer.", "row": 11, "col": 5, "dir": "across", "number": 8}, {"answer": "BREGMA", "clue": "Landmark where the coronal and sagittal sutures meet.", "row": 18, "col": 3, "dir": "across", "number": 18}, {"answer": "SPINOTHALAMIC", "clue": "Ascending pathway carrying pain and temperature.", "row": 9, "col": 9, "dir": "across", "number": 7}, {"answer": "CORTICOSPINAL", "clue": "Descending motor pathway in which about 90% of fibres cross at the medulla.", "row": 1, "col": 10, "dir": "down", "number": 2}, {"answer": "COMMISSURAL", "clue": "White-matter fibre class connecting the right and left cerebral hemispheres.", "row": 2, "col": 9, "dir": "across", "number": 3}, {"answer": "CORTICOBULBAR", "clue": "Descending motor pathway supplying muscles of the head and face via cranial nerves.", "row": 0, "col": 17, "dir": "down", "number": 1}, {"answer": "INSULA", "clue": "Cortical region hidden deep to the lateral fissure.", "row": 6, "col": 7, "dir": "down", "number": 6}, {"answer": "PTERION", "clue": "H-shaped skull junction overlying a branch of the middle meningeal artery.", "row": 31, "col": 0, "dir": "across", "number": 27}, {"answer": "WHITEMATTER", "clue": "CNS tissue composed largely of bundles of axons.", "row": 21, "col": 3, "dir": "down", "number": 21}, {"answer": "LAMBDA", "clue": "Landmark where the lambdoid and sagittal sutures meet.", "row": 2, "col": 19, "dir": "down", "number": 4}];
+const ROWS=32, COLS=22;
+const gridEl=document.getElementById('grid');
+const cellMap=new Map();
+const owners=new Map();
+let active=null, activePos=0, started=Date.now(), complete=false;
+
+function K(r,c){return r+','+c}
+
+ENTRIES.forEach((e,ei)=>{
+  const dr=e.dir==='across'?0:1, dc=e.dir==='across'?1:0;
+  e.cells=[];
+  for(let i=0;i<e.answer.length;i++){
+    const k=K(e.row+dr*i,e.col+dc*i);
+    e.cells.push(k);
+    if(!owners.has(k))owners.set(k,[]);
+    owners.get(k).push(ei);
+  }
+});
+
+const startNums=new Map();
+ENTRIES.forEach(e=>startNums.set(K(e.row,e.col),e.number));
+
+gridEl.style.gridTemplateColumns=`repeat(${COLS},var(--cell-size))`;
+
+for(let r=0;r<ROWS;r++){
+  for(let c=0;c<COLS;c++){
+    const k=K(r,c);
+    if(!owners.has(k)){
+      const b=document.createElement('div'); b.className='block'; gridEl.appendChild(b); continue;
+    }
+    const cell=document.createElement('div'); cell.className='cell'; cell.dataset.k=k;
+    if(startNums.has(k)){
+      const n=document.createElement('span'); n.className='number'; n.textContent=startNums.get(k); cell.appendChild(n);
+    }
+    const input=document.createElement('input');
+    input.maxLength=1; input.autocomplete='off'; input.spellcheck=false;
+    input.setAttribute('aria-label',`Crossword row ${r+1}, column ${c+1}`);
+    cell.appendChild(input); gridEl.appendChild(cell);
+    cellMap.set(k,{cell,input,r,c});
+
+    input.addEventListener('focus',()=>chooseFromCell(k,false));
+    cell.addEventListener('mousedown',e=>{
+      if(document.activeElement===input){
+        e.preventDefault();
+        chooseFromCell(k,true);
+      }
+    });
+    input.addEventListener('input',e=>typeLetter(k,e));
+    input.addEventListener('keydown',e=>keyDown(k,e));
+  }
+}
+
+function createClues(dir,id){
+  const holder=document.getElementById(id);
+  ENTRIES.map((e,i)=>({e,i})).filter(x=>x.e.dir===dir).sort((a,b)=>a.e.number-b.e.number).forEach(({e,i})=>{
+    const b=document.createElement('button');
+    b.className='clue'; b.dataset.i=i;
+    b.innerHTML=`<b>${e.number}.</b> ${e.clue}`;
+    b.addEventListener('click',()=>selectEntry(i,0,true));
+    holder.appendChild(b);
+  });
+}
+createClues('across','across'); createClues('down','down');
+
+function chooseFromCell(k,toggle){
+  const list=owners.get(k)||[];
+  if(!list.length)return;
+  let chosen=list[0];
+
+  if(active!==null && list.includes(active)){
+    chosen=active;
+    if(toggle && list.length===2) chosen=list.find(x=>x!==active);
+  }else if(active!==null){
+    const same=list.find(x=>ENTRIES[x].dir===ENTRIES[active].dir);
+    if(same!==undefined)chosen=same;
+  }
+  const pos=ENTRIES[chosen].cells.indexOf(k);
+  selectEntry(chosen,pos,false);
+  cellMap.get(k).input.focus();
+}
+
+function selectEntry(i,pos=0,focus=true){
+  active=i; activePos=Math.max(0,pos);
+  document.querySelectorAll('.cell').forEach(x=>x.classList.remove('word','selected'));
+  ENTRIES[i].cells.forEach(k=>cellMap.get(k).cell.classList.add('word'));
+  const k=ENTRIES[i].cells[activePos];
+  cellMap.get(k).cell.classList.add('selected');
+
+  document.querySelectorAll('.clue').forEach(x=>x.classList.toggle('active',Number(x.dataset.i)===i));
+  const e=ENTRIES[i];
+  document.getElementById('activeLabel').textContent=`${e.number} ${e.dir.toUpperCase()} • ${e.answer.length} letters`;
+  document.getElementById('activeText').textContent=e.clue;
+  if(focus)cellMap.get(k).input.focus();
+}
+
+function typeLetter(k,e){
+  let v=e.target.value.toUpperCase().replace(/[^A-Z]/g,'');
+  e.target.value=v.slice(-1);
+  cellMap.get(k).cell.classList.remove('bad','good');
+  if(!e.target.value || active===null){update();return}
+
+  const word=ENTRIES[active];
+  const here=word.cells.indexOf(k);
+  if(here>=0){
+    for(let j=here+1;j<word.cells.length;j++){
+      const inp=cellMap.get(word.cells[j]).input;
+      if(!inp.value){selectEntry(active,j,true);break}
+    }
+  }
+  update(); checkFinished();
+}
+
+function keyDown(k,e){
+  if(active===null)return;
+  const word=ENTRIES[active], here=word.cells.indexOf(k);
+
+  if(e.key==='Backspace' && !e.target.value && here>0){
+    e.preventDefault();
+    const prev=word.cells[here-1];
+    cellMap.get(prev).input.value='';
+    cellMap.get(prev).cell.classList.remove('bad','good');
+    selectEntry(active,here-1,true);
+    update();
+    return;
+  }
+
+  if(e.key===' '){
+    e.preventDefault(); chooseFromCell(k,true); return;
+  }
+
+  const moves={ArrowRight:[0,1],ArrowLeft:[0,-1],ArrowDown:[1,0],ArrowUp:[-1,0]};
+  if(moves[e.key]){
+    e.preventDefault();
+    const [dr,dc]=moves[e.key], cur=cellMap.get(k), nk=K(cur.r+dr,cur.c+dc);
+    if(cellMap.has(nk)){chooseFromCell(nk,false);cellMap.get(nk).input.focus()}
+  }
+}
+
+function solved(e){
+  return e.cells.every((k,i)=>cellMap.get(k).input.value.toUpperCase()===e.answer[i]);
+}
+
+function expectedAt(k){
+  const ei=owners.get(k)[0];
+  const e=ENTRIES[ei];
+  return e.answer[e.cells.indexOf(k)];
+}
+
+function update(){
+  const solvedCount=ENTRIES.filter(solved).length;
+  let count=0;
+  cellMap.forEach(x=>{if(x.input.value)count++});
+  document.getElementById('solved').textContent=`${solvedCount} / ${ENTRIES.length}`;
+  document.getElementById('filled').textContent=`${Math.round(count/cellMap.size*100)}%`;
+  document.querySelectorAll('.clue').forEach(x=>{
+    x.classList.toggle('solved',solved(ENTRIES[Number(x.dataset.i)]));
+  });
+}
+
+function check(){
+  let wrong=0,filled=0;
+  cellMap.forEach(({cell,input},k)=>{
+    cell.classList.remove('bad','good');
+    if(!input.value)return;
+    filled++;
+    if(input.value.toUpperCase()===expectedAt(k))cell.classList.add('good');
+    else{cell.classList.add('bad');wrong++}
+  });
+  if(!filled)setFeedback('Fill in some letters first.','info');
+  else if(wrong)setFeedback(`${wrong} filled square${wrong===1?' is':'s are'} incorrect.`,'bad');
+  else setFeedback('Everything filled so far is correct.','good');
+  update();checkFinished();
+}
+
+function hint(){
+  if(active===null){setFeedback('Select a clue first.','info');return}
+  const e=ENTRIES[active];
+  const candidates=e.cells.map((k,i)=>({k,i})).filter(x=>!cellMap.get(x.k).input.value);
+  if(!candidates.length){setFeedback('That answer is already filled.','info');return}
+  const pick=candidates[Math.floor(Math.random()*candidates.length)];
+  cellMap.get(pick.k).input.value=e.answer[pick.i];
+  cellMap.get(pick.k).cell.classList.remove('bad','good');
+  selectEntry(active,pick.i,true);
+  setFeedback('One letter revealed.','info');update();checkFinished();
+}
+
+function reveal(){
+  if(active===null){setFeedback('Select a clue first.','info');return}
+  const e=ENTRIES[active];
+  e.cells.forEach((k,i)=>{cellMap.get(k).input.value=e.answer[i];cellMap.get(k).cell.classList.remove('bad','good')});
+  setFeedback(`${e.number} ${e.dir} revealed.`,'info');update();checkFinished();
+}
+
+function reset(){
+  if(!window.confirm('Reset the whole crossword?'))return;
+  cellMap.forEach(({cell,input})=>{input.value='';cell.classList.remove('bad','good','word','selected')});
+  active=null;complete=false;started=Date.now();
+  document.querySelectorAll('.clue').forEach(x=>x.classList.remove('active','solved'));
+  document.getElementById('activeLabel').textContent='Select a clue';
+  document.getElementById('activeText').textContent='Choose any Across or Down clue to begin.';
+  setFeedback('Crossword reset.','info');update();
+}
+
+function checkFinished(){
+  if(complete)return;
+  if(ENTRIES.every(solved)){
+    complete=true;
+    const sec=Math.floor((Date.now()-started)/1000);
+    document.getElementById('completeText').textContent=
+      `You solved all ${ENTRIES.length} answers in ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}.`;
+    document.getElementById('modal').classList.remove('hidden');
+  }
+}
+
+function setFeedback(text,type){
+  const f=document.getElementById('feedback');f.textContent=text;f.className=`feedback ${type||''}`;
+}
+
+setInterval(()=>{
+  const sec=Math.floor((Date.now()-started)/1000);
+  document.getElementById('timer').textContent=`${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`;
+},1000);
+
+document.getElementById('check').addEventListener('click',check);
+document.getElementById('hint').addEventListener('click',hint);
+document.getElementById('reveal').addEventListener('click',reveal);
+document.getElementById('reset').addEventListener('click',reset);
+document.getElementById('close').addEventListener('click',()=>document.getElementById('modal').classList.add('hidden'));
+
+update();
+})();
+</script>
+</body>
+</html>
